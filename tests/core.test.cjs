@@ -14,7 +14,7 @@ function setup(voiceList = []) {
   const synth = { getVoices:()=>voiceList, cancel(){}, addEventListener(){}, speak(u){spoken.push(u)} };
   const context = {document,window:{speechSynthesis:synth},localStorage:{getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v)},navigator:{},SpeechSynthesisUtterance:function(text){this.text=text},setTimeout(fn){const id=++nextTimer;timers.set(id,fn);return id},clearTimeout(id){timers.delete(id)}};
   vm.createContext(context);
-  for(const file of ['voice.js','games.js','app.js','lessons.js'])vm.runInContext(fs.readFileSync(path.join(__dirname,'..',file),'utf8'),context,{filename:file});
+  for(const file of ['voice.js','games.js','app.js','packing.js','lessons.js'])vm.runInContext(fs.readFileSync(path.join(__dirname,'..',file),'utf8'),context,{filename:file});
   return { run:code=>vm.runInContext(code,context), elements, spoken, flush(){const pending=[...timers.values()];timers.clear();pending.forEach(fn=>fn())} };
 }
 test('manual and cascading carry preserve the value',()=>{
@@ -66,3 +66,7 @@ test('clock crosses noon and checks target only once',()=>{
  const app=setup();app.run('clockState.minutes=690;clockState.level=1;clockLesson()');app.elements.get('#clock-forward').onclick();assert.equal(app.run('clockState.minutes'),0);
  app.run('clockState.quiz=true;clockState.target=0;clockLesson()');app.elements.get('#clock-check').onclick();app.elements.get('#clock-check').onclick();assert.equal(app.run('data.wins'),1);
 });
+
+test('fusion geometry preserves all ten units in a contiguous rod or board',()=>{const app=setup();assert.equal(app.run('packingGeometry(1,320).length'),10);assert.equal(app.run('packingGeometry(1,320)[9].toY-packingGeometry(1,320)[0].toY'),198);assert.equal(app.run('packingGeometry(10,320)[9].toX-packingGeometry(10,320)[0].toX'),162);});
+
+test('guided speech resolves on completion and cancellation',async()=>{const app=setup();const first=app.run('IslandVoice.guide("十個一")');assert.equal(app.spoken.length,1);app.spoken[0].onend();await first;const second=app.run('IslandVoice.guide("一個十")');app.run('IslandVoice.stop()');await second;});
