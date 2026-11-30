@@ -14,7 +14,7 @@ function setup(voiceList = []) {
   const synth = { getVoices:()=>voiceList, cancel(){}, addEventListener(){}, speak(u){spoken.push(u)} };
   const context = {document,window:{speechSynthesis:synth},localStorage:{getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v)},navigator:{},SpeechSynthesisUtterance:function(text){this.text=text},setTimeout(fn){const id=++nextTimer;timers.set(id,fn);return id},clearTimeout(id){timers.delete(id)}};
   vm.createContext(context);
-  for(const file of ['voice.js','games.js','app.js'])vm.runInContext(fs.readFileSync(path.join(__dirname,'..',file),'utf8'),context,{filename:file});
+  for(const file of ['voice.js','games.js','app.js','lessons.js'])vm.runInContext(fs.readFileSync(path.join(__dirname,'..',file),'utf8'),context,{filename:file});
   return { run:code=>vm.runInContext(code,context), elements, spoken, flush(){const pending=[...timers.values()];timers.clear();pending.forEach(fn=>fn())} };
 }
 test('manual and cascading carry preserve the value',()=>{
@@ -54,4 +54,15 @@ test('muting cancels pending speech and settings survive reopening',()=>{
   app.run('IslandVoice.open()');const rate=app.elements.get('#voice-rate');rate.oninput({target:{value:'1.05'}});
   app.run('IslandVoice.open()');assert.match(app.elements.get('#dialog-content').innerHTML,/value="1.05"/);
   app.run('sound=false;speak("不要播放")');app.flush();assert.equal(app.spoken.length,0);
+});
+
+test('packing requires ten and unpacking cannot earn duplicate rewards',()=>{
+ const app=setup();app.elements.get('#pack').onclick();assert.equal(app.run('pack.bundled'),false);
+ for(let i=0;i<10;i++)app.elements.get('#collect').onclick();
+ app.elements.get('#pack').onclick();assert.equal(app.run('pack.bundled'),true);assert.equal(app.run('data.wins'),1);
+ app.elements.get('#unpack').onclick();app.elements.get('#pack').onclick();assert.equal(app.run('data.wins'),1);
+});
+test('clock crosses noon and checks target only once',()=>{
+ const app=setup();app.run('clockState.minutes=690;clockState.level=1;clockLesson()');app.elements.get('#clock-forward').onclick();assert.equal(app.run('clockState.minutes'),0);
+ app.run('clockState.quiz=true;clockState.target=0;clockLesson()');app.elements.get('#clock-check').onclick();app.elements.get('#clock-check').onclick();assert.equal(app.run('data.wins'),1);
 });
