@@ -5,7 +5,7 @@ const IslandVoice = (() => {
   let settings = { voice: '', rate: 0.9 };
   try { settings = { ...settings, ...JSON.parse(localStorage.getItem('math-island-voice')) }; } catch {}
   settings.rate = Math.min(1.1, Math.max(0.75, Number(settings.rate) || 0.9));
-  let voices = [], timer, active;
+  let voices = [], timer, active, guideDone, guideTimer;
   function rank(v) {
     return (/^zh[-_]TW$/i.test(v.lang) ? 80 : /^zh[-_]CN$/i.test(v.lang) ? 40 : /^zh/i.test(v.lang) && !/HK|yue/i.test(v.lang) ? 20 : -200)
       + (/natural|neural|online|enhanced|premium|自然/i.test(v.name) ? 100 : 0)
@@ -16,7 +16,7 @@ const IslandVoice = (() => {
     if (document.querySelector('#voice-select')) fillOptions();
   }
   function selected() { return voices.find(v => v.voiceURI === settings.voice) || voices[0]; }
-  function stop() { clearTimeout(timer); if (synth) synth.cancel(); active = null; }
+  function stop() { if(guideDone){guideDone();guideDone=null}clearTimeout(guideTimer);clearTimeout(timer); if (synth) synth.cancel(); active = null; }
   function say(text, force = false) {
     if (!supported || (!force && typeof sound !== 'undefined' && !sound)) return;
     stop();
@@ -32,6 +32,17 @@ const IslandVoice = (() => {
       active.onerror = event => { if (!['canceled','interrupted'].includes(event.error)) { const status = document.querySelector('#voice-status'); if (status) status.textContent = '這個聲音暫時無法播放，請換一個聲音再試試。'; } };
       synth.speak(active);
     }, 110);
+  }
+  function guide(text) {
+    stop();
+    if(!supported || (typeof sound !== 'undefined' && !sound)) return Promise.resolve();
+    refresh();
+    return new Promise(resolve=>{
+      const done=()=>{clearTimeout(guideTimer);guideDone=null;resolve()};guideDone=done;
+      const u=new SpeechSynthesisUtterance(text),v=selected();if(v)u.voice=v;
+      u.lang=v?.lang||'zh-TW';u.rate=settings.rate;u.onend=done;u.onerror=done;active=u;
+      guideTimer=setTimeout(done,Math.min(16000,Math.max(5000,text.length*400)));synth.speak(u);
+    });
   }
   function persist() { try { localStorage.setItem('math-island-voice', JSON.stringify(settings)); } catch {} }
   function fillOptions() {
@@ -52,5 +63,5 @@ const IslandVoice = (() => {
     document.querySelector('#voice-test').disabled = !supported;
   }
   if (synth) { refresh(); synth.addEventListener('voiceschanged', refresh); }
-  return { say, stop, open };
+  return { say, stop, open, guide };
 })();
