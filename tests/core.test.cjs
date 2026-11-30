@@ -5,68 +5,226 @@ const vm = require('node:vm');
 const path = require('node:path');
 
 function setup(voiceList = []) {
-  const elements = new Map(), spoken = [], timers = new Map(), storage = new Map();
+  const elements = new Map();
+  const spoken = [];
+  const audioPlayed = [];
+  const timers = new Map();
+  const storage = new Map();
   let nextTimer = 0;
-  const element = () => ({ textContent:'', innerHTML:'', value:'', dataset:{}, children:[],
-    classList:{ add(){}, remove(){}, toggle(){} }, setAttribute(){}, addEventListener(){},
-    append(child){this.children.push(child)}, replaceChildren(){this.children=[]}, showModal(){}, close(){} });
-  const document = { querySelector(selector){ if(!elements.has(selector)) elements.set(selector,element()); return elements.get(selector) }, querySelectorAll(){ return [] }, createElement:element };
-  const synth = { getVoices:()=>voiceList, cancel(){}, addEventListener(){}, speak(u){spoken.push(u)} };
-  const context = {document,window:{speechSynthesis:synth},localStorage:{getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v)},navigator:{},SpeechSynthesisUtterance:function(text){this.text=text},setTimeout(fn){const id=++nextTimer;timers.set(id,fn);return id},clearTimeout(id){timers.delete(id)}};
+
+  const makeEl = () => ({
+    textContent: '',
+    innerHTML: '',
+    value: '',
+    dataset: {},
+    children: [],
+    open: false,
+    classList: {
+      set: new Set(),
+      add(c) { this.set.add(c); },
+      remove(c) { this.set.delete(c); },
+      toggle(c, force) {
+        if (force === undefined) {
+          if (this.set.has(c)) this.set.delete(c); else this.set.add(c);
+        } else if (force) this.set.add(c); else this.set.delete(c);
+      },
+      contains(c) { return this.set.has(c); }
+    },
+    setAttribute() {},
+    addEventListener() {},
+    append(child) { this.children.push(child); },
+    replaceChildren() { this.children = []; },
+    querySelector() { return makeEl(); },
+    querySelectorAll() { return []; },
+    showModal() { this.open = true; },
+    close() { this.open = false; }
+  });
+
+  const document = {
+    body: null,
+    querySelector(selector) {
+      if (!elements.has(selector)) elements.set(selector, makeEl());
+      return elements.get(selector);
+    },
+    querySelectorAll() { return []; },
+    createElement: makeEl
+  };
+
+  const synth = {
+    getVoices: () => voiceList,
+    cancel() {},
+    addEventListener() {},
+    speak(u) { spoken.push(u); }
+  };
+
+  function FakeAudio(src) {
+    this.src = src;
+    this.playbackRate = 1;
+    this.pause = () => {};
+    this.play = () => {
+      audioPlayed.push(this);
+      return Promise.resolve();
+    };
+  }
+
+  const win = {
+    speechSynthesis: synth,
+    scrollTo() {},
+    matchMedia: () => ({ matches: false })
+  };
+
+  const context = {
+    document,
+    window: win,
+    Audio: FakeAudio,
+    localStorage: {
+      getItem: k => storage.get(k) || null,
+      setItem: (k, v) => storage.set(k, v)
+    },
+    navigator: {},
+    SpeechSynthesisUtterance: function (text) { this.text = text; },
+    setTimeout(fn) { const id = ++nextTimer; timers.set(id, fn); return id; },
+    clearTimeout(id) { timers.delete(id); },
+    requestAnimationFrame() {}
+  };
+
   vm.createContext(context);
-  for(const file of ['voice.js','games.js','app.js','packing.js','lessons.js'])vm.runInContext(fs.readFileSync(path.join(__dirname,'..',file),'utf8'),context,{filename:file});
-  return { run:code=>vm.runInContext(code,context), elements, spoken, flush(){const pending=[...timers.values()];timers.clear();pending.forEach(fn=>fn())} };
+  const files = [
+    'audio-manifest.js',
+    'sfx.js',
+    'voice.js',
+    'state.js',
+    'modules/place.js',
+    'modules/multiply.js',
+    'modules/clock.js',
+    'modules/games.js',
+    'app.js'
+  ];
+  for (const file of files) {
+    vm.runInContext(fs.readFileSync(path.join(__dirname, '..', file), 'utf8'), context, { filename: file });
+  }
+
+  return {
+    run: code => vm.runInContext(code, context),
+    elements,
+    spoken,
+    audioPlayed,
+    flush() {
+      const pending = [...timers.values()];
+      timers.clear();
+      pending.forEach(fn => fn());
+    }
+  };
 }
-test('manual and cascading carry preserve the value',()=>{
-  const app=setup();
-  assert.equal(app.run('digits=[0,9,9,9];change(3,1);digits.join()'),'1,0,0,0');
-  assert.equal(app.run('total()'),1000);
-  assert.equal(app.run('auto=false;digits=[0,0,0,9];change(3,1);digits[3]'),10);
-  assert.equal(app.run('carry(3);total()'),10);
-});
-test('rocket requires exact fuel and rewards a completed round once',()=>{
-  const app=setup();
-  app.run('rocketRound={target:5,fuel:4,steps:[2,2],done:false};rocket()');
-  app.elements.get('#launch').onclick();
-  assert.equal(app.run('data.wins'),0);
-  app.run('rocketRound.fuel=5;rocket()');
-  app.elements.get('#launch').onclick();app.elements.get('#launch').onclick();
-  assert.equal(app.run('data.wins'),1);
-  app.elements.get('#rocket-next').onclick();
-  assert.equal(app.run('rocketRound.fuel'),0);
-  assert.equal(app.run('rocketRound.done'),false);
-});
-test('bubble rounds offer unique options including their correct number',()=>{
-  const app=setup();
-  assert.equal(app.run('Array.from({length:100},()=>{newBubble();return bubbleRound.count>=1&&bubbleRound.count<=10&&new Set(bubbleRound.options).size===3&&bubbleRound.options.includes(bubbleRound.count)}).every(Boolean)'),true);
-  assert.equal(app.run('newBubble();bubbleRound.done=true;bubbles();bubbleRound.done'),true);
-});
-test('speech prioritizes natural Chinese voices and debounces rapid taps',()=>{
-  const app=setup([{name:'Basic Taiwan',lang:'zh-TW',voiceURI:'basic'},{name:'Microsoft HsiaoChen Online Natural',lang:'zh-TW',voiceURI:'natural'}]);
-  app.run('speak("一顆");speak("兩顆");speak("三顆")');app.flush();
-  assert.equal(app.spoken.length,1);
-  assert.equal(app.spoken[0].voice.voiceURI,'natural');
-  assert.equal(app.spoken[0].text,'三顆');
-  assert.equal(app.spoken[0].rate,.9);
-});
-test('muting cancels pending speech and settings survive reopening',()=>{
-  const app=setup();app.run('speak("等等");IslandVoice.stop()');app.flush();assert.equal(app.spoken.length,0);
-  app.run('IslandVoice.open()');const rate=app.elements.get('#voice-rate');rate.oninput({target:{value:'1.05'}});
-  app.run('IslandVoice.open()');assert.match(app.elements.get('#dialog-content').innerHTML,/value="1.05"/);
-  app.run('sound=false;speak("不要播放")');app.flush();assert.equal(app.spoken.length,0);
+
+test('neural Taiwanese voice manifest loads all 179 clips and plays neural audio by default', () => {
+  const app = setup();
+  const count = app.run('Object.keys(window.ISLAND_AUDIO_MANIFEST).length');
+  assert.equal(count, 179);
+
+  app.run('IslandVoice.say("三七二十一", { key: "mul_3_7" })');
+  app.flush();
+  assert.equal(app.audioPlayed.length, 1);
+  assert.equal(app.audioPlayed[0].src, 'audio/mul_3_7.mp3');
+  assert.equal(app.spoken.length, 0);
 });
 
-test('packing requires ten and unpacking cannot earn duplicate rewards',()=>{
- const app=setup();app.elements.get('#pack').onclick();assert.equal(app.run('pack.bundled'),false);
- for(let i=0;i<10;i++)app.elements.get('#collect').onclick();
- app.elements.get('#pack').onclick();assert.equal(app.run('pack.bundled'),true);assert.equal(app.run('data.wins'),1);
- app.elements.get('#unpack').onclick();app.elements.get('#pack').onclick();assert.equal(app.run('data.wins'),1);
-});
-test('clock crosses noon and checks target only once',()=>{
- const app=setup();app.run('clockState.minutes=690;clockState.level=1;clockLesson()');app.elements.get('#clock-forward').onclick();assert.equal(app.run('clockState.minutes'),0);
- app.run('clockState.quiz=true;clockState.target=0;clockLesson()');app.elements.get('#clock-check').onclick();app.elements.get('#clock-check').onclick();assert.equal(app.run('data.wins'),1);
+test('browser speech fallback prioritizes natural zh-TW voices and debounces rapid taps', () => {
+  const app = setup([
+    { name: 'Basic Taiwan', lang: 'zh-TW', voiceURI: 'basic' },
+    { name: 'Microsoft HsiaoChen Online Natural', lang: 'zh-TW', voiceURI: 'natural' }
+  ]);
+  app.run('IslandVoice.say("請蓋出 146"); IslandVoice.say("請蓋出 238")');
+  app.flush();
+  assert.equal(app.spoken.length, 1);
+  assert.equal(app.spoken[0].voice.voiceURI, 'natural');
+  assert.equal(app.spoken[0].text, '請蓋出 238');
 });
 
-test('fusion geometry preserves all ten units in a contiguous rod or board',()=>{const app=setup();assert.equal(app.run('packingGeometry(1,320).length'),10);assert.equal(app.run('packingGeometry(1,320)[9].toY-packingGeometry(1,320)[0].toY'),198);assert.equal(app.run('packingGeometry(10,320)[9].toX-packingGeometry(10,320)[0].toX'),162);});
+test('place value packing requires 10, preserves value on carry, and does not double-reward unpacking', () => {
+  const app = setup();
+  app.run('PlaceModule._setPack({ unit: 1, count: 9, bundled: false, rewarded: false }); PlaceModule._animatePack(false)');
+  assert.equal(app.run('PlaceModule.getState().pack.bundled'), false);
 
-test('guided speech resolves on completion and cancellation',async()=>{const app=setup();const first=app.run('IslandVoice.guide("十個一")');assert.equal(app.spoken.length,1);app.spoken[0].onend();await first;const second=app.run('IslandVoice.guide("一個十")');app.run('IslandVoice.stop()');await second;});
+  app.run('PlaceModule._setPack({ unit: 1, count: 10, bundled: false, rewarded: false }); PlaceModule._animatePack(false)');
+  assert.equal(app.run('PlaceModule.getState().pack.bundled'), true);
+  assert.equal(app.run('IslandState.get().wins'), 1);
+
+  // Replay or unpack+repack should not duplicate reward
+  app.run('PlaceModule._setPack({ bundled: false }); PlaceModule._animatePack(false)');
+  assert.equal(app.run('IslandState.get().wins'), 1);
+
+  // Builder carry preserves exact total (10 ones -> 1 ten; 10 tens -> 1 hundred)
+  app.run('const b = PlaceModule.getState().builder; b.h = 0; b.t = 9; b.o = 12; PlaceModule._carryBuilder("ones"); PlaceModule._carryBuilder("tens");');
+  const b = app.run('PlaceModule.getState().builder');
+  assert.equal(b.h, 1);
+  assert.equal(b.t, 0);
+  assert.equal(b.o, 2);
+});
+
+test('multiplication chants produce authentic Taiwanese 9x9 phrasing and valid monster options', () => {
+  const app = setup();
+  assert.equal(app.run('MultiplyModule.chantText(2, 3)'), '二三得六');
+  assert.equal(app.run('MultiplyModule.chantText(2, 5)'), '二五一十');
+  assert.equal(app.run('MultiplyModule.chantText(3, 7)'), '三七二十一');
+  assert.equal(app.run('MultiplyModule.chantText(9, 9)'), '九九八十一');
+
+  const ok = app.run(`
+    Array.from({ length: 40 }, () => {
+      MultiplyModule.newMonster('all');
+      const m = MultiplyModule.getState().monster;
+      return m.options.includes(m.answer) && new Set(m.options).size === 4;
+    }).every(Boolean)
+  `);
+  assert.equal(ok, true);
+});
+
+test('clock wraps cleanly across 12 o clock and generates valid read quiz choices', () => {
+  const app = setup();
+  app.run('ClockModule.getState().minutes = 690; ClockModule.moveMinutes(30);');
+  assert.equal(app.run('ClockModule.getState().minutes'), 0);
+  app.run('ClockModule.moveMinutes(-30);');
+  assert.equal(app.run('ClockModule.getState().minutes'), 690);
+
+  app.run('ClockModule.getState().level = 2; ClockModule.startQuiz("read");');
+  const cs = app.run('ClockModule.getState()');
+  assert.equal(cs.readOptions.includes(cs.target), true);
+  assert.equal(new Set(cs.readOptions).size, 4);
+});
+
+test('supermarket coin exchange converts 10x1 -> 10 and 10x10 -> 100 while conserving total', () => {
+  const app = setup();
+  app.run('GamesModule.getState().shopState.bag = [1,1,1,1,1,1,1,1,1,1, 10,10,10,10,10,10,10,10,10, 5,5];');
+  const before = app.run('GamesModule.getState().shopState.bag.reduce((a,b)=>a+b,0)');
+  const changed = app.run('GamesModule.exchangeShopCoins()');
+  const after = app.run('GamesModule.getState().shopState.bag.reduce((a,b)=>a+b,0)');
+  assert.equal(changed, true);
+  assert.equal(before, 110);
+  assert.equal(after, 110);
+  assert.equal(app.run('GamesModule.getState().shopState.bag.join(",")'), '100,10');
+});
+
+test('make-10 bubble pairs always sum to 40 across 4 pairs and daily quest chest rewards once', () => {
+  const app = setup();
+  const pairsOk = app.run(`
+    Array.from({ length: 30 }, () => {
+      GamesModule.newPairs();
+      const items = GamesModule.getState().bubbleState.pairs.items;
+      return items.length === 8 && items.reduce((s, x) => s + x.val, 0) === 40;
+    }).every(Boolean)
+  `);
+  assert.equal(pairsOk, true);
+
+  // Complete all 3 daily quests
+  app.run('IslandState.recordWin("place"); IslandState.recordWin("place");');
+  app.run('IslandState.recordWin("multiply"); IslandState.recordWin("multiply"); IslandState.recordWin("multiply");');
+  app.run('IslandState.recordWin("clock"); IslandState.recordWin("clock");');
+  assert.equal(app.run('IslandState.getDailyReadyCount().chestReady'), true);
+  assert.equal(app.run('IslandState.claimDailyChest()'), true);
+  assert.equal(app.run('IslandState.claimDailyChest()'), false);
+
+  // Buy a pet with earned coins
+  const res = app.run('IslandState.buyPet("rabbit")');
+  assert.equal(res.ok, true);
+  assert.equal(app.run('IslandState.get().pets.includes("rabbit")'), true);
+});

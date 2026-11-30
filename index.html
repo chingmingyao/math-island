@@ -1,3 +1,81 @@
 <!doctype html>
-<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#f7f8ef"><title>數學小島 · 玩出大發現</title><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="redesign.css"><link rel="stylesheet" href="playful.css?v=packing2"></head>
-<body><header><a class="brand" href="index.html"><span>✳</span> 數學小島</a><div class="header-actions"><button id="sound" aria-pressed="true">🔊 語音開啟</button><button id="voice-settings" aria-label="語音設定與試聽">⚙ 聲音設定</button><button id="treasure">⭐ <span id="stars">0</span> 我的寶藏</button></div></header><main><section class="intro"><div class="eyebrow">一起動手，讓數字變好玩</div><h1>小小積木，<span>大大發現。</span></h1><p>點一點、數一數，今天也來小島探險吧！</p><div class="island" aria-hidden="true"><span>☁</span><div class="house">▦<small>10</small></div><div class="tree">♣</div><div class="sun">☀</div></div></section><nav aria-label="學習遊戲"><button data-tab="place" class="active">🏠 魔法位值屋<small>打包變身，認識十進位</small></button><button data-tab="multiply">🍎 乘法樂園<small>一組一組，收集好多</small></button><button data-tab="ten">🍓 湊十暖身站<small>找好朋友，裝滿一盒</small></button><button data-tab="shop">🛒 小小超市<small>數數零錢，開心結帳</small></button><button data-tab="bubbles">🐠 數數泡泡<small>點點小魚，配對數字</small></button><button data-tab="rocket">🚀 火箭集十<small>收集能量，準備發射</small></button><button data-tab="clock">🕒 滴答時鐘<small>整點、半點與分鐘</small></button></nav><section class="game" id="game"></section><section class="footnote"><span>🌱 每一次嘗試，都是進步。</span><button id="parent">家長小筆記</button></section></main><div id="toast" role="status" aria-live="polite"></div><dialog id="dialog"><button id="close" class="close" aria-label="關閉">✕</button><div id="dialog-content"></div></dialog><script src="voice.js?v=packing2"></script><script src="games.js"></script><script src="app.js"></script><script src="packing.js?v=packing2"></script><script src="lessons.js?v=packing2"></script></body></html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#fff9ee">
+  <title>數學探險島 · 6歲孩子的魔法數學樂園</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css?v=2.0">
+</head>
+<body>
+  <canvas id="confetti-canvas" aria-hidden="true"></canvas>
+
+  <header class="top-bar">
+    <button type="button" id="brand-home" class="brand-pill" aria-label="回到數學探險島首頁">
+      <span class="brand-logo" aria-hidden="true">🏝️</span>
+      <span class="brand-text">
+        <strong>數學探險島</strong>
+        <small>邊玩邊懂・越玩越聰明</small>
+      </span>
+    </button>
+
+    <div class="hud-actions">
+      <button type="button" id="btn-garden" class="hud-pill hud-gold" aria-label="開啟我的小島樂園與寵物商店">
+        <span>⭐ <strong id="hud-stars">0</strong></span>
+        <span class="hud-divider">|</span>
+        <span>🪙 <strong id="hud-coins">0</strong></span>
+        <span class="hud-tag">🐾 小島樂園</span>
+      </button>
+      <button type="button" id="btn-daily" class="hud-pill hud-quest" aria-label="開啟今日冒險任務">
+        <span>🎁 任務</span>
+        <strong id="hud-daily">0/3</strong>
+      </button>
+      <button type="button" id="btn-sound" class="hud-icon" aria-pressed="true" title="開關語音" aria-label="開關語音">🔊</button>
+      <button type="button" id="btn-voice-settings" class="hud-icon" title="聲音與音效設定" aria-label="聲音與音效設定">⚙️</button>
+    </div>
+  </header>
+
+  <main class="shell">
+    <nav id="quick-nav" class="quick-nav hidden" aria-label="切換數學關卡">
+      <button type="button" class="nav-home-btn" data-nav="home">🗺️ 小島地圖</button>
+      <div class="quick-nav-tabs">
+        <button type="button" data-nav="place" class="theme-place">🏠 積木進位</button>
+        <button type="button" data-nav="multiply" class="theme-multiply">🍓 九九乘法</button>
+        <button type="button" data-nav="clock" class="theme-clock">🕒 滴答時鐘</button>
+        <button type="button" data-nav="ten" class="theme-ten">🚀 湊十火箭</button>
+        <button type="button" data-nav="shop" class="theme-shop">🛒 便利商店</button>
+        <button type="button" data-nav="bubbles" class="theme-bubbles">🫧 數學泡泡</button>
+      </div>
+    </nav>
+
+    <section id="stage" class="stage" aria-live="polite"></section>
+
+    <footer class="island-footer">
+      <span>🌱 慢慢想、動手玩，每一次嘗試都是在長大！</span>
+      <div class="footer-links">
+        <button type="button" id="btn-parent" class="link-btn">📋 家長學習小筆記</button>
+      </div>
+    </footer>
+  </main>
+
+  <div id="toast" role="status" aria-live="polite"></div>
+
+  <dialog id="dialog" class="island-dialog">
+    <button type="button" id="dialog-close" class="dialog-close" aria-label="關閉視窗">✕</button>
+    <div id="dialog-content"></div>
+  </dialog>
+
+  <script src="audio-manifest.js?v=2.0"></script>
+  <script src="sfx.js?v=2.0"></script>
+  <script src="voice.js?v=2.0"></script>
+  <script src="state.js?v=2.0"></script>
+  <script src="modules/place.js?v=2.0"></script>
+  <script src="modules/multiply.js?v=2.0"></script>
+  <script src="modules/clock.js?v=2.0"></script>
+  <script src="modules/games.js?v=2.0"></script>
+  <script src="app.js?v=2.0"></script>
+</body>
+</html>
