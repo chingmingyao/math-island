@@ -3,22 +3,33 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <meta name="theme-color" content="#fff9ee">
+  <meta name="theme-color" content="#eef6ff">
   <title>數學探險島 · 6歲孩子的魔法數學樂園</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=2.2">
+  <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css?v=3.0">
 </head>
 <body>
   <canvas id="confetti-canvas" aria-hidden="true"></canvas>
 
   <header class="top-bar">
     <button type="button" id="brand-home" class="brand-pill" aria-label="回到數學探險島首頁">
-      <span class="brand-logo" aria-hidden="true">🏝️</span>
+      <span class="brand-svg" aria-hidden="true">
+        <svg viewBox="0 0 48 48" width="42" height="42">
+          <circle cx="24" cy="24" r="22" fill="#e0f2fe"/>
+          <circle cx="34" cy="13" r="6" fill="#fbbf24"/>
+          <path d="M6 34 Q24 23 42 34 L42 42 L6 42 Z" fill="#4ade80"/>
+          <path d="M4 38 Q14 34 24 38 T44 38 L44 46 L4 46 Z" fill="#38bdf8"/>
+          <rect x="21" y="19" width="4" height="12" rx="2" fill="#b45309"/>
+          <circle cx="23" cy="17" r="6" fill="#22c55e"/>
+          <circle cx="18" cy="20" r="4.5" fill="#16a34a"/>
+          <circle cx="28" cy="20" r="4.5" fill="#16a34a"/>
+        </svg>
+      </span>
       <span class="brand-text">
         <strong>數學探險島</strong>
-        <small>闖關冒險・寵物養成・邊玩邊懂</small>
+        <small>專精闖關・趣味遊戲・自然語音</small>
       </span>
     </button>
 
@@ -49,7 +60,9 @@
       <button type="button" class="nav-home-btn" data-nav="home">🏝️ 回首頁</button>
       <div class="quick-nav-tabs">
         <button type="button" data-nav="adventure" class="theme-adventure">🗺️ 勇者闖關</button>
-        <button type="button" data-nav="quiz" class="theme-quiz">🎲 隨機挑戰</button>
+        <button type="button" data-nav="quiz" class="theme-quiz">🎲 隨機出題</button>
+        <button type="button" data-nav="frog" class="theme-frog">🐸 青蛙過河</button>
+        <button type="button" data-nav="icecream" class="theme-icecream">🍦 冰淇淋車</button>
         <button type="button" data-nav="place" class="theme-place">🏠 積木進位</button>
         <button type="button" data-nav="multiply" class="theme-multiply">🍓 九九乘法</button>
         <button type="button" data-nav="clock" class="theme-clock">🕒 滴答時鐘</button>
@@ -62,7 +75,7 @@
     <section id="stage" class="stage" aria-live="polite"></section>
 
     <footer class="island-footer">
-      <span>🌱 慢慢想、動手玩，每一次嘗試都是在長大！</span>
+      <span>🌱 慢慢想、動手玩，每一次專心練習都在變強大！</span>
       <div class="footer-links">
         <button type="button" id="btn-parent" class="link-btn">📋 家長學習小筆記</button>
       </div>
@@ -76,17 +89,18 @@
     <div id="dialog-content"></div>
   </dialog>
 
-  <script src="audio-manifest.js?v=2.2"></script>
-  <script src="sfx.js?v=2.2"></script>
-  <script src="voice.js?v=2.2"></script>
-  <script src="state.js?v=2.2"></script>
-  <script src="modules/questions.js?v=2.2"></script>
-  <script src="modules/adventure.js?v=2.2"></script>
-  <script src="modules/quiz.js?v=2.2"></script>
-  <script src="modules/place.js?v=2.2"></script>
-  <script src="modules/multiply.js?v=2.2"></script>
-  <script src="modules/clock.js?v=2.2"></script>
-  <script src="modules/games.js?v=2.2"></script>
-  <script src="app.js?v=2.2"></script>
+  <script src="audio-manifest.js?v=3.0"></script>
+  <script src="sfx.js?v=3.0"></script>
+  <script src="voice.js?v=3.0"></script>
+  <script src="state.js?v=3.0"></script>
+  <script src="modules/questions.js?v=3.0"></script>
+  <script src="modules/adventure.js?v=3.0"></script>
+  <script src="modules/quiz.js?v=3.0"></script>
+  <script src="modules/arcade.js?v=3.0"></script>
+  <script src="modules/place.js?v=3.0"></script>
+  <script src="modules/multiply.js?v=3.0"></script>
+  <script src="modules/clock.js?v=3.0"></script>
+  <script src="modules/games.js?v=3.0"></script>
+  <script src="app.js?v=3.0"></script>
 </body>
 </html>

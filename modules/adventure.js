@@ -1,31 +1,32 @@
-// Module 5: 🗺️ 勇者闖關地圖 — 4 大世界 × 3 關 = 12 關（由簡單到難＋魔王對決）
+// Module 5: 🗺️ 勇者闖關地圖 — 4 大世界 × 3 關 = 12 關
+// 核心升級：每一關嚴格鎖定「單一題型」，絕不一下積木一下純加減亂跳，讓 6 歲專心建立手感！
 const AdventureModule = (() => {
   const WORLDS = [
-    { id: 'w1', name: '🌱 第一世界：數感與湊十森林', color: '#4cd137', bg: 'linear-gradient(135deg,#eefce9,#dff6ef)' },
-    { id: 'w2', name: '🏠 第二世界：十與百的積木王國', color: '#ff9f43', bg: 'linear-gradient(135deg,#fff6e6,#ffebd2)' },
-    { id: 'w3', name: '🕒 第三世界：滴答時鐘小鎮', color: '#7c6cf0', bg: 'linear-gradient(135deg,#f3f0ff,#e9efff)' },
-    { id: 'w4', name: '🍓 第四世界：九九乘法魔法城', color: '#ff6b6b', bg: 'linear-gradient(135deg,#fff0f2,#ffece0)' }
+    { id: 'w1', name: '🌱 第一世界：數感與湊十森林', color: '#16a34a', bg: 'linear-gradient(135deg,#ecfdf5,#dcfce7)' },
+    { id: 'w2', name: '🏠 第二世界：十與百的積木王國', color: '#ea580c', bg: 'linear-gradient(135deg,#fff7ed,#ffedd5)' },
+    { id: 'w3', name: '🕒 第三世界：滴答時鐘小鎮', color: '#4f46e5', bg: 'linear-gradient(135deg,#eef2ff,#e0e7ff)' },
+    { id: 'w4', name: '🍓 第四世界：九九乘法魔法城', color: '#db2777', bg: 'linear-gradient(135deg,#fdf2f8,#fce7f3)' }
   ];
 
   const STAGES = [
-    { id: 1, world: 'w1', title: '第 1 關：森林數一數', subtitle: '數數與湊十入門', icon: '🐠', topics: ['ten'], level: 1, count: 3, isBoss: false, monster: '🐌' },
-    { id: 2, world: 'w1', title: '第 2 關：湊十好朋友', subtitle: '裝滿 10 格能量', icon: '🍓', topics: ['ten'], level: 1, count: 4, isBoss: false, monster: '🐸' },
-    { id: 3, world: 'w1', title: '第 3 關：森林史萊姆王', subtitle: '第一世界魔王戰！', icon: '👑', topics: ['ten', 'shop'], level: 2, count: 5, isBoss: true, monster: '🟢' },
+    { id: 1, world: 'w1', title: '第 1 關：海洋數一數', subtitle: '單一題型：數數圖案 3～10', icon: '🐠', qType: 'count_visual', level: 1, count: 4, isBoss: false, monster: '🐌' },
+    { id: 2, world: 'w1', title: '第 2 關：十格湊十朋友', subtitle: '單一題型：十格陣湊 10', icon: '🍓', qType: 'ten_frame', level: 1, count: 4, isBoss: false, monster: '🐸' },
+    { id: 3, world: 'w1', title: '第 3 關：森林史萊姆王', subtitle: '魔王專練：20 內進位加法', icon: '👑', qType: 'add_carry', level: 2, count: 5, isBoss: true, monster: '🟢' },
 
-    { id: 4, world: 'w2', title: '第 4 關：十個一變十條', subtitle: '認識 11～39 位值', icon: '🧱', topics: ['place'], level: 1, count: 4, isBoss: false, monster: '🦔' },
-    { id: 5, world: 'w2', title: '第 5 關：兩位數與錢幣', subtitle: '十進位與台灣錢幣', icon: '🪙', topics: ['place', 'shop'], level: 2, count: 5, isBoss: false, monster: '🦝' },
-    { id: 6, world: 'w2', title: '第 6 關：百格巨龍守衛', subtitle: '百進位大魔王戰！', icon: '👑', topics: ['place', 'shop'], level: 3, count: 5, isBoss: true, monster: '🐲' },
+    { id: 4, world: 'w2', title: '第 4 關：十條與小方塊', subtitle: '單一題型：積木讀數 11～49', icon: '🧱', qType: 'blocks_read', level: 1, count: 4, isBoss: false, monster: '🦔' },
+    { id: 5, world: 'w2', title: '第 5 關：兩位數積木塔', subtitle: '單一題型：積木讀數 40～99', icon: '🏗️', qType: 'blocks_read', level: 2, count: 5, isBoss: false, monster: '🦝' },
+    { id: 6, world: 'w2', title: '第 6 關：百格巨龍守衛', subtitle: '魔王專練：百板積木 100～299', icon: '👑', qType: 'blocks_read', level: 3, count: 5, isBoss: true, monster: '🐲' },
 
-    { id: 7, world: 'w3', title: '第 7 關：整點小鬧鐘', subtitle: '認識 1～12 點整', icon: '⏰', topics: ['clock'], level: 1, count: 4, isBoss: false, monster: '🐥' },
-    { id: 8, world: 'w3', title: '第 8 關：半點下午茶', subtitle: '整點與半點綜合', icon: '🧁', topics: ['clock'], level: 2, count: 5, isBoss: false, monster: '🐻' },
-    { id: 9, world: 'w3', title: '第 9 關：時間魔術師', subtitle: '5 分鐘時鐘魔王戰！', icon: '👑', topics: ['clock'], level: 3, count: 5, isBoss: true, monster: '🧙‍♂️' },
+    { id: 7, world: 'w3', title: '第 7 關：整點小鬧鐘', subtitle: '單一題型：整點看時鐘', icon: '⏰', qType: 'clock_read', level: 1, count: 4, isBoss: false, monster: '🐥' },
+    { id: 8, world: 'w3', title: '第 8 關：半點下午茶', subtitle: '單一題型：半點看時鐘', icon: '🧁', qType: 'clock_read', level: 2, count: 5, isBoss: false, monster: '🐻' },
+    { id: 9, world: 'w3', title: '第 9 關：時間魔術師', subtitle: '魔王專練：5 分鐘看時鐘', icon: '👑', qType: 'clock_read', level: 3, count: 5, isBoss: true, monster: '🧙‍♂️' },
 
-    { id: 10, world: 'w4', title: '第 10 關：2・5 快樂果園', subtitle: '最簡單的乘法開始', icon: '🍎', topics: ['multiply'], level: 1, count: 4, isBoss: false, monster: '🐒' },
-    { id: 11, world: 'w4', title: '第 11 關：3・4・6 乘法坡', subtitle: '跳數與口訣進階', icon: '🍩', topics: ['multiply'], level: 2, count: 5, isBoss: false, monster: '🦁' },
-    { id: 12, world: 'w4', title: '第 12 關：數學島大魔王', subtitle: '全島終極勇者試煉！', icon: '🏆', topics: ['multiply', 'place', 'clock', 'ten'], level: 3, count: 6, isBoss: true, monster: '👾' }
+    { id: 10, world: 'w4', title: '第 10 關：2・5 快樂果園', subtitle: '單一題型：果盤圖示乘法', icon: '🍎', qType: 'mul_visual', level: 1, count: 4, isBoss: false, monster: '🐒' },
+    { id: 11, world: 'w4', title: '第 11 關：3・4・6 乘法坡', subtitle: '單一題型：九九乘法口訣', icon: '🍩', qType: 'mul_pure', level: 2, count: 5, isBoss: false, monster: '🦁' },
+    { id: 12, world: 'w4', title: '第 12 關：九九乘法大魔王', subtitle: '終極專練：6～9 乘法挑戰', icon: '🏆', qType: 'mul_pure', level: 4, count: 6, isBoss: true, monster: '👾' }
   ];
 
-  let run = null; // Active battle run state
+  let run = null;
 
   function startStage(stageId) {
     const stage = STAGES.find(s => s.id === stageId);
@@ -35,7 +36,7 @@ const AdventureModule = (() => {
       MathIsland.toast('先完成前一關，這道魔法門就會打開喔！');
       return;
     }
-    const questions = QuestionBank.generateBatch(stage.topics, stage.level, stage.count);
+    const questions = QuestionBank.generateBatch([stage.qType], stage.level, stage.count);
     run = {
       stage,
       questions,
@@ -64,22 +65,22 @@ const AdventureModule = (() => {
     const activePet = IslandState.PET_CATALOG.find(p => p.id === st.activePet) || IslandState.PET_CATALOG[0];
 
     stageEl.innerHTML = `
-      <div class="game-panel">
+      <div class="game-panel clay-panel">
         <div class="game-header">
           <div>
-            <h2>🗺️ 勇者闖關地圖 · 12 關大冒險</h2>
-            <p>從最簡單的數數開始，一關一關挑戰魔王，收集 36 顆星星成為數學大勇者！</p>
+            <h2>🗺️ 勇者闖關地圖 · 12 關由淺入深</h2>
+            <p>每一關都鎖定「同一種題型」專心練習、絕不跳題！打敗 4 大魔王收集 36 顆星！</p>
           </div>
           <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
-            <span class="streak-badge">⭐ 已收集 ${totalStars} / 36 顆關卡星</span>
+            <span class="streak-badge">⭐ 已收集 ${totalStars} / 36 顆星</span>
             <button type="button" id="adv-parent-unlock" class="btn btn-sm">
-              ${st.stages.allUnlockedByParent ? '🔓 家長全開模式：開' : '🔒 依序闖關模式'}
+              ${st.stages.allUnlockedByParent ? '🔓 家長全開：開' : '🔒 依序闖關'}
             </button>
           </div>
         </div>
 
         ${MathIsland.coachBar(
-          `你現在的冒險夥伴是 ${activePet.emoji} ${activePet.name}！點亮的關卡就能馬上出發挑戰！`,
+          `出戰夥伴 ${activePet.emoji} ${activePet.name} 準備好了！每關都是相同題型，放心一關一關變厲害！`,
           () => IslandVoice.say('歡迎來到勇者闖關地圖！從第一關開始，一關一關變身數學大勇者吧！', { key: 'intro_adventure' })
         )}
 
@@ -87,7 +88,7 @@ const AdventureModule = (() => {
           ${WORLDS.map(w => {
             const worldStages = STAGES.filter(s => s.world === w.id);
             return `
-              <div class="world-band" style="background:${w.bg};border-color:${w.color}55">
+              <div class="world-band" style="background:${w.bg};border-color:${w.color}44">
                 <div class="world-band-title" style="color:${w.color}">${w.name}</div>
                 <div class="stage-path">
                   ${worldStages.map((s, i) => {
@@ -100,7 +101,7 @@ const AdventureModule = (() => {
                         <div class="stage-icon">${unlocked ? s.icon : '🔒'}</div>
                         <strong>${s.title.replace(/^第 \d+ 關：/, '')}</strong>
                         <small>${s.subtitle}</small>
-                        <div class="stage-stars">${unlocked ? ('⭐'.repeat(earned) + '☆'.repeat(3 - earned)) : '尚未解鎖'}</div>
+                        <div class="stage-stars">${unlocked ? ('⭐'.repeat(earned) + '☆'.repeat(3 - earned)) : '完成上一關解鎖'}</div>
                       </button>
                       ${i < worldStages.length - 1 ? '<span class="path-arrow" aria-hidden="true">➔</span>' : ''}
                     `;
@@ -136,7 +137,7 @@ const AdventureModule = (() => {
 
     if (finished && result) {
       stageEl.innerHTML = `
-        <div class="game-panel celebrate">
+        <div class="game-panel clay-panel celebrate">
           <div class="stage-clear-card">
             <div class="clear-trophy">${stage.isBoss ? '🏆' : '🎉'}</div>
             <h2>${stage.isBoss ? '太神啦！打敗魔王過關！' : '恭喜闖關成功！'}</h2>
@@ -172,11 +173,11 @@ const AdventureModule = (() => {
     const hpPct = Math.round((hpLeft / questions.length) * 100);
 
     stageEl.innerHTML = `
-      <div class="game-panel">
+      <div class="game-panel clay-panel">
         <div class="game-header">
           <div>
             <h2>${stage.icon} ${stage.title}</h2>
-            <p>第 ${idx + 1} / ${questions.length} 題 · 答對就能發射星星魔法！</p>
+            <p>第 ${idx + 1} / ${questions.length} 題 · 本關專練「${q.tag}」</p>
           </div>
           <button type="button" id="adv-quit" class="btn btn-sm">⬅ 返回地圖</button>
         </div>

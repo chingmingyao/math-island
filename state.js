@@ -88,6 +88,8 @@ const IslandState = (() => {
       mastery: {
         adventure: 0,
         quiz: 0,
+        frog: 0,
+        icecream: 0,
         place: 0,
         multiply: 0,
         clock: 0,

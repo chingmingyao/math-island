@@ -1,22 +1,16 @@
-// Module 6: 🎲 隨機出題挑戰機 — 自選主題（可複選）、4段難易度、題數設定、圖像提示與錯題重練
+// Module 6: 🎲 隨機出題挑戰機 — 預設「單一題型專精（絕不跳題）」＋ 選用「分區依序模擬考」＋ 4段難易度
 const QuizModule = (() => {
-  const TOPICS = [
-    { id: 'place', icon: '🏠', label: '十與百進位' },
-    { id: 'multiply', icon: '🍓', label: '九九乘法' },
-    { id: 'clock', icon: '🕒', label: '滴答時鐘' },
-    { id: 'ten', icon: '🚀', label: '湊十與加減' },
-    { id: 'shop', icon: '🛒', label: '台灣錢幣' }
-  ];
-
   const DIFFICULTIES = [
-    { id: 1, stars: '⭐', name: '幼幼啟蒙', desc: '10以內湊十、2/5乘法、整點時鐘、小額錢幣' },
-    { id: 2, stars: '⭐⭐', name: '小小探險家', desc: '20進位加法、100位值、2~5/10乘法、整點與半點' },
-    { id: 3, stars: '⭐⭐⭐', name: '數學小高手', desc: '百進位讀數、完整九九乘法、5分鐘時鐘、百元錢幣' },
-    { id: 4, stars: '👑', name: '超級大挑戰', desc: '滿百進位、乘法反推填空、經過時間、找錢應用' }
+    { id: 1, stars: '⭐', name: '幼幼啟蒙', desc: '數字小、圖示清楚，適合 5～6 歲建立信心' },
+    { id: 2, stars: '⭐⭐', name: '小小探險家', desc: '6 歲標準進度（半點、兩位數、2~5 乘法）' },
+    { id: 3, stars: '⭐⭐⭐', name: '數學小高手', desc: '百進位、5 分鐘時鐘、完整九九乘法' },
+    { id: 4, stars: '👑', name: '超級大挑戰', desc: '滿百進位、無提示看鐘、6~9 高難度乘法' }
   ];
 
   let config = {
-    topics: ['place', 'multiply', 'clock'],
+    mode: 'single', // 'single' (100% locked single question type!) | 'grouped' (contiguous blocks, never interleaved!)
+    qType: 'blocks_read',
+    multiTypes: ['blocks_read', 'clock_read', 'mul_visual'],
     level: 2,
     count: 10, // 5 | 10 | 15 | 0 (infinite)
     timed: false
@@ -24,14 +18,20 @@ const QuizModule = (() => {
 
   let session = null;
 
+  function activeTypes() {
+    return config.mode === 'single' ? [config.qType] : config.multiTypes;
+  }
+
   function startQuiz(customQuestions = null) {
+    const types = activeTypes();
     const isInfinite = !customQuestions && config.count === 0;
     const questions = customQuestions
       ? customQuestions
-      : QuestionBank.generateBatch(config.topics, config.level, isInfinite ? 1 : config.count);
+      : QuestionBank.generateBatch(types, config.level, isInfinite ? 1 : config.count);
 
     session = {
       questions,
+      types,
       isInfinite,
       idx: 0,
       correctCount: 0,
@@ -55,31 +55,37 @@ const QuizModule = (() => {
   function renderSetup() {
     const stage = document.querySelector('#stage');
     if (!stage) return;
+    const isSingle = config.mode === 'single';
 
     stage.innerHTML = `
-      <div class="game-panel">
+      <div class="game-panel clay-panel">
         <div class="game-header">
           <div>
-            <h2>🎲 隨機出題挑戰機 · 自訂難易度</h2>
-            <p>爸爸媽媽或小朋友可以自由勾選想練的主題與星級難度，系統每次都會出全新隨機題目！</p>
+            <h2>🎲 隨機出題挑戰機 · 專精不跳題</h2>
+            <p>預設「單一題型專練」，整回題目保持同一種視覺與觀念，不再一下積木一下加減跳來跳去！</p>
           </div>
         </div>
 
         ${MathIsland.coachBar(
-          '選好想玩的主題和難易度，按「開始隨機挑戰」就能馬上動動腦賺果實與扭蛋券！',
+          '先選「這回想專練哪一種題型」，再選難易度，每次都會自動產生全新隨機題目！',
           () => IslandVoice.say('歡迎來到隨機出題挑戰機！選好主題和難易度，馬上開始動動腦吧！', { key: 'intro_quiz' })
         )}
 
+        <div class="mode-tabs" style="margin-bottom:14px">
+          <button type="button" class="mode-tab ${isSingle ? 'active' : ''}" data-qmode="single">🎯 單一題型專練（不跳題・推薦）</button>
+          <button type="button" class="mode-tab ${!isSingle ? 'active' : ''}" data-qmode="grouped">📚 分區模擬考（做完一區再換區）</button>
+        </div>
+
         <div class="quiz-setup-section">
-          <h3>① 選擇練習主題（可複選，至少選 1 個）</h3>
-          <div class="topic-toggle-grid">
-            ${TOPICS.map(t => {
-              const active = config.topics.includes(t.id);
+          <h3>① ${isSingle ? '選擇這回要專練的題型（整回 100% 同一種）' : '勾選要分區練習的題型（會連續做完一區再進入下一區）'}</h3>
+          <div class="topic-toggle-grid qtype-grid">
+            ${QuestionBank.QTYPES.map(t => {
+              const active = isSingle ? config.qType === t.id : config.multiTypes.includes(t.id);
               return `
-                <button type="button" class="topic-chip ${active ? 'active' : ''}" data-qtopic="${t.id}">
+                <button type="button" class="topic-chip ${active ? 'active' : ''}" data-qtype="${t.id}">
                   <span class="topic-chip-icon">${t.icon}</span>
                   <strong>${t.label}</strong>
-                  <small>${active ? '✓ 已選擇' : '點我加入'}</small>
+                  <small>${t.desc}</small>
                 </button>
               `;
             }).join('')}
@@ -103,38 +109,48 @@ const QuizModule = (() => {
           <h3>③ 題目數量與節奏</h3>
           <div class="btn-row" style="justify-content:flex-start;margin:8px 0">
             ${[
-              { n: 5, label: '🌱 5 題（輕鬆暖身）' },
-              { n: 10, label: '⭐ 10 題（標準挑戰）' },
-              { n: 15, label: '🔥 15 題（高手馬拉松）' },
-              { n: 0, label: '♾️ 無限隨機練習' }
+              { n: 5, label: '🌱 5 題（暖身）' },
+              { n: 10, label: '⭐ 10 題（標準）' },
+              { n: 15, label: '🔥 15 題（進階）' },
+              { n: 0, label: '♾️ 無限專練' }
             ].map(c => `
               <button type="button" class="btn btn-sm ${config.count === c.n ? 'btn-sky' : ''}" data-qcount="${c.n}">${c.label}</button>
             `).join('')}
-          </div>
-          <div class="btn-row" style="justify-content:flex-start;margin:10px 0 0">
-            <button type="button" class="btn btn-sm ${!config.timed ? 'btn-green' : ''}" data-qtimed="0">🐢 輕鬆無計時（推薦 6 歲）</button>
-            <button type="button" class="btn btn-sm ${config.timed ? 'btn-amber' : ''}" data-qtimed="1">⏱️ 記錄作答時間</button>
+            <button type="button" class="btn btn-sm ${!config.timed ? 'btn-green' : ''}" data-qtimed="0">🐢 無計時</button>
+            <button type="button" class="btn btn-sm ${config.timed ? 'btn-amber' : ''}" data-qtimed="1">⏱️ 記時間</button>
           </div>
         </div>
 
-        <div class="btn-row" style="margin-top:24px">
+        <div class="btn-row" style="margin-top:22px">
           <button type="button" id="quiz-start-btn" class="btn btn-green btn-lg">🚀 產生隨機題目，開始作答！</button>
         </div>
       </div>
     `;
 
-    document.querySelectorAll('[data-qtopic]').forEach(btn => {
+    document.querySelectorAll('[data-qmode]').forEach(btn => {
       btn.onclick = () => {
         IslandSFX.tap();
-        const id = btn.dataset.qtopic;
-        if (config.topics.includes(id)) {
-          if (config.topics.length === 1) {
-            MathIsland.toast('至少要保留 1 個主題喔！');
-            return;
-          }
-          config.topics = config.topics.filter(x => x !== id);
+        config.mode = btn.dataset.qmode;
+        render();
+      };
+    });
+
+    document.querySelectorAll('[data-qtype]').forEach(btn => {
+      btn.onclick = () => {
+        IslandSFX.tap();
+        const id = btn.dataset.qtype;
+        if (config.mode === 'single') {
+          config.qType = id;
         } else {
-          config.topics = [...config.topics, id];
+          if (config.multiTypes.includes(id)) {
+            if (config.multiTypes.length === 1) {
+              MathIsland.toast('至少要保留 1 種題型喔！');
+              return;
+            }
+            config.multiTypes = config.multiTypes.filter(x => x !== id);
+          } else {
+            config.multiTypes = [...config.multiTypes, id];
+          }
         }
         render();
       };
@@ -177,7 +193,7 @@ const QuizModule = (() => {
     const diffInfo = DIFFICULTIES.find(d => d.id === config.level);
 
     stage.innerHTML = `
-      <div class="game-panel celebrate">
+      <div class="game-panel clay-panel celebrate">
         <div class="stage-clear-card">
           <div class="clear-trophy">${pct === 100 ? '🏆' : '🌟'}</div>
           <h2>${pct === 100 ? '滿分一百分！數學小天才！' : '隨機挑戰完成！'}</h2>
@@ -191,12 +207,12 @@ const QuizModule = (() => {
                 ${session.wrongItems.map(w => `<li><strong>${w.tag}</strong>：${w.prompt} → 正解 <strong>${w.answer}</strong></li>`).join('')}
               </ul>
             </div>
-          ` : '<p style="font-weight:800;color:#27ae60">✨ 全部題目都一次就答對，零失誤超厲害！</p>'}
+          ` : '<p style="font-weight:800;color:#16a34a">✨ 全部題目都一次就答對，零失誤超厲害！</p>'}
 
           <div class="btn-row" style="margin-top:20px">
             ${session.wrongItems.length ? '<button type="button" id="quiz-retry-wrong" class="btn btn-amber btn-lg">🔁 只重練錯題（變熟練！）</button>' : ''}
             <button type="button" id="quiz-again" class="btn btn-green btn-lg">🎲 再產生一組全新隨機題！</button>
-            <button type="button" id="quiz-back-setup" class="btn btn-sky">⚙️ 重新調整主題與難度</button>
+            <button type="button" id="quiz-back-setup" class="btn btn-sky">⚙️ 換一種題型或難度</button>
           </div>
         </div>
       </div>
@@ -220,18 +236,18 @@ const QuizModule = (() => {
 
     const q = session.questions[session.idx];
     const diffInfo = DIFFICULTIES.find(d => d.id === config.level);
-    const totalLabel = session.isInfinite ? `第 ${session.answeredCount + 1} 題（無限模式）` : `第 ${session.idx + 1} / ${session.questions.length} 題`;
+    const totalLabel = session.isInfinite ? `第 ${session.answeredCount + 1} 題（無限專練）` : `第 ${session.idx + 1} / ${session.questions.length} 題`;
 
     stage.innerHTML = `
-      <div class="game-panel">
+      <div class="game-panel clay-panel">
         <div class="game-header">
           <div>
-            <h2>🎲 隨機出題挑戰 · ${diffInfo.stars} ${diffInfo.name}</h2>
+            <h2>🎲 ${q.tag} · ${diffInfo.stars} ${diffInfo.name}</h2>
             <p>${totalLabel} · 一次答對 ${session.correctCount} 題</p>
           </div>
           <div style="display:flex;gap:8px">
             ${session.isInfinite && session.answeredCount > 0 ? '<button type="button" id="quiz-finish-inf" class="btn btn-sm btn-green">✓ 結束看成績</button>' : ''}
-            <button type="button" id="quiz-exit" class="btn btn-sm">⚙️ 換難度</button>
+            <button type="button" id="quiz-exit" class="btn btn-sm">⚙️ 換題型</button>
           </div>
         </div>
 
@@ -309,8 +325,9 @@ const QuizModule = (() => {
             session.hadMistakeOnCurrent = false;
 
             if (session.isInfinite) {
-              const nextTopic = config.topics[session.answeredCount % config.topics.length];
-              session.questions = [QuestionBank.generate(nextTopic, config.level)];
+              // Stay on the exact same question type in single mode!
+              const nextType = session.types[0];
+              session.questions = [QuestionBank.generate(nextType, config.level)];
               session.idx = 0;
               render();
               IslandVoice.praise(false);
@@ -319,7 +336,6 @@ const QuizModule = (() => {
               if (session.idx >= session.questions.length) {
                 session.elapsedSec = Math.max(1, Math.round((Date.now() - session.startedAt) / 1000));
                 session.finished = true;
-                // Completion bonus: +1 gacha ticket + bonus coins!
                 const st = IslandState.get();
                 st.tickets += 1;
                 st.coins += 10;
@@ -362,7 +378,6 @@ const QuizModule = (() => {
   }
 
   return {
-    TOPICS,
     DIFFICULTIES,
     render,
     startQuiz,
