@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=2.0">
+  <link rel="stylesheet" href="style.css?v=2.2">
 </head>
 <body>
   <canvas id="confetti-canvas" aria-hidden="true"></canvas>
@@ -18,18 +18,24 @@
       <span class="brand-logo" aria-hidden="true">🏝️</span>
       <span class="brand-text">
         <strong>數學探險島</strong>
-        <small>邊玩邊懂・越玩越聰明</small>
+        <small>闖關冒險・寵物養成・邊玩邊懂</small>
       </span>
     </button>
 
     <div class="hud-actions">
-      <button type="button" id="btn-garden" class="hud-pill hud-gold" aria-label="開啟我的小島樂園與寵物商店">
+      <button type="button" id="btn-garden" class="hud-pill hud-gold" aria-label="開啟我的寵物養成屋與小島商店">
         <span>⭐ <strong id="hud-stars">0</strong></span>
         <span class="hud-divider">|</span>
         <span>🪙 <strong id="hud-coins">0</strong></span>
-        <span class="hud-tag">🐾 小島樂園</span>
+        <span class="hud-divider">|</span>
+        <span>🍎 <strong id="hud-fruits">0</strong></span>
+        <span class="hud-tag">🐾 養寵物</span>
       </button>
-      <button type="button" id="btn-daily" class="hud-pill hud-quest" aria-label="開啟今日冒險任務">
+      <button type="button" id="btn-gacha" class="hud-pill hud-gacha" aria-label="開啟閃亮貼紙扭蛋機">
+        <span>🎰 扭蛋</span>
+        <strong id="hud-tickets">0</strong>
+      </button>
+      <button type="button" id="btn-daily" class="hud-pill hud-quest" aria-label="開啟今日冒險任務與彩虹印章">
         <span>🎁 任務</span>
         <strong id="hud-daily">0/3</strong>
       </button>
@@ -40,8 +46,10 @@
 
   <main class="shell">
     <nav id="quick-nav" class="quick-nav hidden" aria-label="切換數學關卡">
-      <button type="button" class="nav-home-btn" data-nav="home">🗺️ 小島地圖</button>
+      <button type="button" class="nav-home-btn" data-nav="home">🏝️ 回首頁</button>
       <div class="quick-nav-tabs">
+        <button type="button" data-nav="adventure" class="theme-adventure">🗺️ 勇者闖關</button>
+        <button type="button" data-nav="quiz" class="theme-quiz">🎲 隨機挑戰</button>
         <button type="button" data-nav="place" class="theme-place">🏠 積木進位</button>
         <button type="button" data-nav="multiply" class="theme-multiply">🍓 九九乘法</button>
         <button type="button" data-nav="clock" class="theme-clock">🕒 滴答時鐘</button>
@@ -68,14 +76,17 @@
     <div id="dialog-content"></div>
   </dialog>
 
-  <script src="audio-manifest.js?v=2.0"></script>
-  <script src="sfx.js?v=2.0"></script>
-  <script src="voice.js?v=2.0"></script>
-  <script src="state.js?v=2.0"></script>
-  <script src="modules/place.js?v=2.0"></script>
-  <script src="modules/multiply.js?v=2.0"></script>
-  <script src="modules/clock.js?v=2.0"></script>
-  <script src="modules/games.js?v=2.0"></script>
-  <script src="app.js?v=2.0"></script>
+  <script src="audio-manifest.js?v=2.2"></script>
+  <script src="sfx.js?v=2.2"></script>
+  <script src="voice.js?v=2.2"></script>
+  <script src="state.js?v=2.2"></script>
+  <script src="modules/questions.js?v=2.2"></script>
+  <script src="modules/adventure.js?v=2.2"></script>
+  <script src="modules/quiz.js?v=2.2"></script>
+  <script src="modules/place.js?v=2.2"></script>
+  <script src="modules/multiply.js?v=2.2"></script>
+  <script src="modules/clock.js?v=2.2"></script>
+  <script src="modules/games.js?v=2.2"></script>
+  <script src="app.js?v=2.2"></script>
 </body>
 </html>

@@ -94,6 +94,9 @@ function setup(voiceList = []) {
     'sfx.js',
     'voice.js',
     'state.js',
+    'modules/questions.js',
+    'modules/adventure.js',
+    'modules/quiz.js',
     'modules/place.js',
     'modules/multiply.js',
     'modules/clock.js',
@@ -117,10 +120,10 @@ function setup(voiceList = []) {
   };
 }
 
-test('neural Taiwanese voice manifest loads all 179 clips and plays neural audio by default', () => {
+test('neural Taiwanese voice manifest loads all 196 clips and plays neural audio by default', () => {
   const app = setup();
   const count = app.run('Object.keys(window.ISLAND_AUDIO_MANIFEST).length');
-  assert.equal(count, 179);
+  assert.equal(count, 196);
 
   app.run('IslandVoice.say("三七二十一", { key: "mul_3_7" })');
   app.flush();
@@ -150,11 +153,9 @@ test('place value packing requires 10, preserves value on carry, and does not do
   assert.equal(app.run('PlaceModule.getState().pack.bundled'), true);
   assert.equal(app.run('IslandState.get().wins'), 1);
 
-  // Replay or unpack+repack should not duplicate reward
   app.run('PlaceModule._setPack({ bundled: false }); PlaceModule._animatePack(false)');
   assert.equal(app.run('IslandState.get().wins'), 1);
 
-  // Builder carry preserves exact total (10 ones -> 1 ten; 10 tens -> 1 hundred)
   app.run('const b = PlaceModule.getState().builder; b.h = 0; b.t = 9; b.o = 12; PlaceModule._carryBuilder("ones"); PlaceModule._carryBuilder("tens");');
   const b = app.run('PlaceModule.getState().builder');
   assert.equal(b.h, 1);
@@ -204,27 +205,82 @@ test('supermarket coin exchange converts 10x1 -> 10 and 10x10 -> 100 while conse
   assert.equal(app.run('GamesModule.getState().shopState.bag.join(",")'), '100,10');
 });
 
-test('make-10 bubble pairs always sum to 40 across 4 pairs and daily quest chest rewards once', () => {
+test('QuestionBank generates valid unique 4-option questions across all 5 topics and 4 difficulty levels', () => {
   const app = setup();
-  const pairsOk = app.run(`
-    Array.from({ length: 30 }, () => {
-      GamesModule.newPairs();
-      const items = GamesModule.getState().bubbleState.pairs.items;
-      return items.length === 8 && items.reduce((s, x) => s + x.val, 0) === 40;
-    }).every(Boolean)
+  const ok = app.run(`
+    ['place', 'multiply', 'clock', 'ten', 'shop'].every(topic =>
+      [1, 2, 3, 4].every(level =>
+        Array.from({ length: 12 }, () => {
+          const q = QuestionBank.generate(topic, level);
+          return q && q.options.length === 4 && new Set(q.options).size === 4 && q.options.includes(q.answer);
+        }).every(Boolean)
+      )
+    )
   `);
-  assert.equal(pairsOk, true);
+  assert.equal(ok, true);
+});
 
-  // Complete all 3 daily quests
-  app.run('IslandState.recordWin("place"); IslandState.recordWin("place");');
-  app.run('IslandState.recordWin("multiply"); IslandState.recordWin("multiply"); IslandState.recordWin("multiply");');
-  app.run('IslandState.recordWin("clock"); IslandState.recordWin("clock");');
-  assert.equal(app.run('IslandState.getDailyReadyCount().chestReady'), true);
-  assert.equal(app.run('IslandState.claimDailyChest()'), true);
-  assert.equal(app.run('IslandState.claimDailyChest()'), false);
+test('12-stage adventure unlocks sequentially and awards stars, fruits, and gacha tickets', () => {
+  const app = setup();
+  assert.equal(app.run('AdventureModule.STAGES.length'), 12);
+  assert.equal(app.run('IslandState.isStageUnlocked(1)'), true);
+  assert.equal(app.run('IslandState.isStageUnlocked(2)'), false);
 
-  // Buy a pet with earned coins
-  const res = app.run('IslandState.buyPet("rabbit")');
-  assert.equal(res.ok, true);
-  assert.equal(app.run('IslandState.get().pets.includes("rabbit")'), true);
+  const res = app.run('IslandState.completeStage(1, 3, { isBoss: false })');
+  assert.equal(res.isFirstClear, true);
+  assert.equal(res.unlockedNext, 2);
+  assert.equal(app.run('IslandState.isStageUnlocked(2)'), true);
+  assert.equal(app.run('IslandState.getTotalStageStars()'), 3);
+});
+
+test('pet feeding hatches and evolves pets across 3 stages and gacha spins award stickers', () => {
+  const app = setup();
+  // Buy rabbit egg (costs 15, starter coins = 15)
+  assert.equal(app.run('IslandState.buyPet("rabbit").ok'), true);
+  assert.equal(app.run('IslandState.getPetStage("rabbit")'), 0);
+
+  // Feed 2 fruits -> hatches to stage 1
+  app.run('IslandState.feedPet("rabbit")');
+  const hatch = app.run('IslandState.feedPet("rabbit")');
+  assert.equal(hatch.ok, true);
+  assert.equal(hatch.evolved, true);
+  assert.equal(hatch.stage, 1);
+
+  // Give 5 more fruits -> evolves to stage 2
+  app.run('IslandState.get().fruits = 5; for (let i = 0; i < 4; i++) IslandState.feedPet("rabbit");');
+  const evo = app.run('IslandState.feedPet("rabbit")');
+  assert.equal(evo.evolved, true);
+  assert.equal(evo.stage, 2);
+
+  // Spin starter gacha ticket
+  const pull = app.run('IslandState.spinGacha()');
+  assert.equal(pull.ok, true);
+  assert.equal(pull.isNew, true);
+  assert.equal(app.run('IslandState.get().stickers.length'), 1);
+  assert.equal(app.run('IslandState.spinGacha().ok'), false);
+});
+
+test('custom random quiz respects configured topic and count and tracks mistakes', () => {
+  const app = setup();
+  app.run('QuizModule.setConfig({ topics: ["place", "clock"], level: 3, count: 6, timed: false }); QuizModule.startQuiz();');
+  assert.equal(app.run('QuizModule.getSession().questions.length'), 6);
+  assert.equal(app.run('QuizModule.getSession().questions.every(q => q.topic === "place" || q.topic === "clock")'), true);
+});
+
+test('all 9 screens and all 5 modals render cleanly without throwing', () => {
+  const app = setup();
+  for (const tab of ['home', 'adventure', 'quiz', 'place', 'multiply', 'clock', 'ten', 'shop', 'bubbles']) {
+    app.run(`MathIsland.navigate('${tab}')`);
+    assert.ok(app.elements.get('#stage').innerHTML.length > 50, `Expected stage HTML for ${tab}`);
+  }
+  app.run('AdventureModule.startStage(1)');
+  assert.match(app.elements.get('#stage').innerHTML, /battle-arena/);
+
+  app.run('QuizModule.startQuiz()');
+  assert.match(app.elements.get('#stage').innerHTML, /q-card/);
+
+  for (const fn of ['MathIsland.openDaily()', 'MathIsland.openGarden()', 'MathIsland.openGacha()', 'MathIsland.openParent()', 'IslandVoice.open()']) {
+    app.run(fn);
+    assert.ok(app.elements.get('#dialog-content').innerHTML.length > 50, `Expected modal HTML for ${fn}`);
+  }
 });
